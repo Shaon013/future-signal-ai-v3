@@ -3,134 +3,227 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FUTURE SIGNAL AI V3</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#07111f;color:#eaf2ff;font-family:Arial,sans-serif;padding:18px}
-.container{max-width:650px;margin:auto}
-header{text-align:center;padding:20px 5px}
-h1{color:#e8bd55;font-size:25px;margin:5px}
-.sub{color:#8fa6c4;font-size:13px}
-.card{background:#101e30;border:1px solid #263950;border-radius:14px;padding:18px;margin:14px 0}
-.label{color:#91a6c1;font-size:13px}
-.value{font-size:23px;font-weight:bold;margin-top:8px}
-.signal{text-align:center;padding:25px}
-.signal .value{font-size:38px;color:#e8bd55}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.item{background:#0a1727;border-radius:10px;padding:14px}
-button{width:100%;border:0;border-radius:10px;padding:15px;background:#d9ad48;color:#101827;font-size:16px;font-weight:bold}
-.status{font-size:13px;color:#9eb1c9;text-align:center;margin-top:12px}
-.note{font-size:12px;color:#9eb1c9;line-height:1.6}
-.green{color:#37d99b!important}
-.red{color:#ff6878!important}
+body{
+ margin:0;
+ padding:15px;
+ background:#080d18;
+ color:#e8eefc;
+ font-family:Arial,sans-serif;
+}
+header{text-align:center;margin:12px 0 20px}
+h1{color:#39d9ff;font-size:25px;margin:0 0 8px}
+.subtitle{color:#8998b5;font-size:12px}
+.status{
+ display:inline-block;
+ margin-top:12px;
+ padding:7px 13px;
+ border:1px solid #1d9d73;
+ border-radius:20px;
+ color:#45e6a3;
+ font-size:12px;
+}
+.summary{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:10px;
+ margin-bottom:15px;
+}
+.box,.market{
+ background:#111b2d;
+ border:1px solid #24334d;
+ border-radius:12px;
+ padding:13px;
+}
+.box small{color:#91a2bd}
+.box strong{display:block;font-size:22px;margin-top:6px}
+.market{margin-bottom:12px}
+.market-head{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ margin-bottom:13px;
+}
+.market-name{font-weight:bold;font-size:16px}
+.signal{
+ font-size:13px;
+ font-weight:bold;
+ padding:7px 12px;
+ border-radius:20px;
+ background:#263247;
+ color:#c6d2e5;
+}
+.buy{background:#123e32;color:#43edaa}
+.sell{background:#4a202b;color:#ff788b}
+.wait{background:#263247;color:#c6d2e5}
+.details{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:12px;
+}
+.detail small{color:#8495b2;font-size:11px}
+.detail strong{display:block;margin-top:5px;font-size:14px}
+.footer{
+ text-align:center;
+ color:#71819c;
+ font-size:11px;
+ margin:20px 0;
+}
+button{
+ background:#173d61;
+ color:white;
+ border:1px solid #2d729f;
+ border-radius:8px;
+ padding:10px 16px;
+ font-weight:bold;
+}
 </style>
 </head>
+
 <body>
-<div class="container">
+
 <header>
-<h1>🤖 FUTURE SIGNAL AI V3</h1>
-<div class="sub">REAL MARKET • LIVE DATA ENGINE</div>
+<h1>FUTURE SIGNAL AI V3</h1>
+<div class="subtitle">AI Trading Signal & Next Candle Prediction Dashboard</div>
+<div class="status" id="status">CONNECTING...</div>
 </header>
 
-<div class="card">
-<div class="label">MARKET</div>
-<div class="value">EUR/USD</div>
-<div class="sub">Real Market • 1 Minute Timeframe</div>
+<div class="summary">
+ <div class="box">
+  <small>MARKETS</small>
+  <strong id="total">7</strong>
+ </div>
+ <div class="box">
+  <small>ACTIVE DATA</small>
+  <strong id="active">--</strong>
+ </div>
 </div>
 
-<div class="card signal">
-<div class="label">NEXT CANDLE SIGNAL</div>
-<div class="value" id="signal">WAIT</div>
-<div class="sub" id="signalTime">Waiting for market data...</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+ <strong>LIVE MARKET SIGNALS</strong>
+ <button onclick="loadSignals()">REFRESH</button>
 </div>
 
-<div class="grid">
-<div class="card">
-<div class="label">LIVE PRICE</div>
-<div class="value" id="price">--</div>
-</div>
-<div class="card">
-<div class="label">RSI</div>
-<div class="value" id="rsi">--</div>
-</div>
-<div class="card">
-<div class="label">SUPPORT</div>
-<div class="value" id="support">--</div>
-</div>
-<div class="card">
-<div class="label">RESISTANCE</div>
-<div class="value" id="resistance">--</div>
-</div>
-<div class="card">
-<div class="label">BUY SCORE</div>
-<div class="value green" id="buy">--</div>
-</div>
-<div class="card">
-<div class="label">SELL SCORE</div>
-<div class="value red" id="sell">--</div>
-</div>
-<div class="card">
-<div class="label">CONFIDENCE SCORE</div>
-<div class="value" id="confidence">--</div>
-</div>
-<div class="card">
-<div class="label">CANDLES RECEIVED</div>
-<div class="value" id="candles">--</div>
-</div>
+<div id="markets">
+ <div class="box">Loading market data...</div>
 </div>
 
-<div class="card">
-<button onclick="loadSignal()">🔄 REFRESH SIGNAL</button>
-<div class="status" id="status">Connecting to AI server...</div>
-</div>
-
-<div class="card">
-<div class="label">DATA SOURCE</div>
-<div class="value" style="font-size:18px">Twelve Data</div>
-<p class="note">Server: <span id="server">Connecting...</span><br>
-Market time: Malaysia (GMT+8)<br>
-Confidence score is a technical score, not a probability.</p>
-</div>
-
-<p class="note">⚠️ Signals are experimental and may be wrong. No guaranteed profit. This dashboard does not place trades automatically. OTC data is not connected.</p>
+<div class="footer">
+ <div>Time Zone: Malaysia (GMT+8)</div>
+ <div id="time">--</div>
+ <div id="updated">Waiting for data...</div>
+ <p>Data source: Twelve Data</p>
+ <p>Signals are experimental, not guaranteed trading advice.</p>
 </div>
 
 <script>
-const API="https://future-signal-ai-v3.onrender.com/signal";
+const API = "https://future-signal-ai-v3.onrender.com/signals";
 
-async function loadSignal(){
- const status=document.getElementById("status");
- status.textContent="Loading live market data... Please wait.";
- document.getElementById("server").textContent="Request sent";
+const marketList = [
+ "EUR/USD","GBP/USD","USD/JPY","AUD/USD",
+ "USD/CHF","USD/CAD","NZD/USD"
+];
 
+function formatNumber(value){
+ if(value===undefined || value===null) return "--";
+ return Number(value).toFixed(5);
+}
+
+function createCard(item){
+ const prediction = item.prediction || "WAIT";
+ const signalClass =
+  prediction==="BUY" ? "buy" :
+  prediction==="SELL" ? "sell" : "wait";
+
+ const verified = item.data_verified === true;
+
+ return `
+ <div class="market">
+  <div class="market-head">
+   <div class="market-name">${item.market || "Unknown"}</div>
+   <div class="signal ${signalClass}">${prediction}</div>
+  </div>
+
+  ${verified ? `
+  <div class="details">
+   <div class="detail"><small>PRICE</small><strong>${formatNumber(item.price)}</strong></div>
+   <div class="detail"><small>RSI</small><strong>${item.rsi ?? "--"}</strong></div>
+   <div class="detail"><small>SUPPORT</small><strong>${formatNumber(item.support)}</strong></div>
+   <div class="detail"><small>RESISTANCE</small><strong>${formatNumber(item.resistance)}</strong></div>
+   <div class="detail"><small>BUY SCORE</small><strong>${item.buy_score ?? "--"}</strong></div>
+   <div class="detail"><small>SELL SCORE</small><strong>${item.sell_score ?? "--"}</strong></div>
+   <div class="detail"><small>CONFIDENCE</small><strong>${item.confidence_score ?? 0}%</strong></div>
+   <div class="detail"><small>CANDLES</small><strong>${item.candles_received ?? "--"}</strong></div>
+  </div>
+  ` : `
+  <div style="color:#ff9b9b;font-size:12px">
+   Data unavailable: ${item.error || "Please try again"}
+  </div>
+  `}
+ </div>
+ `;
+}
+
+async function loadSignals(){
+ const status = document.getElementById("status");
+ const container = document.getElementById("markets");
+
+ status.textContent = "UPDATING...";
+ 
  try{
-  const response=await fetch(API);
+  const response = await fetch(API);
   if(!response.ok) throw new Error("Server error: "+response.status);
-  const d=await response.json();
 
-  document.getElementById("signal").textContent=d.prediction||"WAIT";
-  document.getElementById("signal").className="value "+
-   (d.prediction==="BUY"?"green":d.prediction==="SELL"?"red":"");
+  const data = await response.json();
+  if(!Array.isArray(data.signals)) throw new Error("Invalid API response");
 
-  document.getElementById("price").textContent=d.price??"--";
-  document.getElementById("rsi").textContent=d.rsi??"--";
-  document.getElementById("support").textContent=d.support??"--";
-  document.getElementById("resistance").textContent=d.resistance??"--";
-  document.getElementById("buy").textContent=d.buy_score??"--";
-  document.getElementById("sell").textContent=d.sell_score??"--";
-  document.getElementById("confidence").textContent=d.confidence_score??"--";
-  document.getElementById("candles").textContent=d.candles_received??"--";
-  document.getElementById("signalTime").textContent=d.time_malaysia||"Time unavailable";
-  document.getElementById("server").textContent="ONLINE";
-  status.textContent="✅ Data received successfully • "+new Date().toLocaleTimeString();
+  const results = new Map(
+   data.signals.map(item=>[item.market,item])
+  );
+
+  container.innerHTML = marketList.map(symbol=>{
+   const item = results.get(symbol) || {
+    market:symbol,
+    prediction:"WAIT",
+    data_verified:false,
+    error:"No data returned"
+   };
+   return createCard(item);
+  }).join("");
+
+  document.getElementById("total").textContent =
+   data.total_markets ?? marketList.length;
+
+  document.getElementById("active").textContent =
+   data.successful_markets ?? 0;
+
+  document.getElementById("time").textContent =
+   new Date().toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur"});
+
+  document.getElementById("updated").textContent =
+   "Last updated: "+new Date().toLocaleTimeString("en-MY",{timeZone:"Asia/Kuala_Lumpur"});
+
+  status.textContent = "SERVER ONLINE";
  }catch(error){
-  status.textContent="⚠️ Connection failed. Wait and try again.";
-  document.getElementById("server").textContent="Connection error";
+  status.textContent = "CONNECTION ERROR";
+  container.innerHTML =
+   `<div class="box" style="color:#ff9b9b">
+    ${error.message}<br><br>
+    Check Render deployment and API server.
+   </div>`;
  }
 }
 
-loadSignal();
+loadSignals();
+
+// Refresh every 60 seconds to reduce API usage.
+setInterval(loadSignals,60000);
 </script>
+
 </body>
 </html>
