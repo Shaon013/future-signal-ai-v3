@@ -4,7 +4,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import requests
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 app = Flask(__name__)
@@ -12,6 +12,21 @@ CORS(app)
 
 API_KEY = os.environ.get("TWELVE_DATA_API_KEY")
 BASE_URL = "https://api.twelvedata.com/time_series"
+TIMEZONE = ZoneInfo("Asia/Kuala_Lumpur")
+
+MARKETS = [
+    "EUR/USD",
+    "GBP/USD",
+    "USD/JPY",
+    "AUD/USD",
+    "USD/CHF",
+    "USD/CAD",
+    "NZD/USD"
+]
+
+
+def malaysia_time():
+    return datetime.now(TIMEZONE).isoformat()
 
 
 def calculate_rsi(prices, period=14):
@@ -30,21 +45,21 @@ def calculate_rsi(prices, period=14):
     avg_loss = sum(losses[-period:]) / period
 
     if avg_loss == 0:
-        return 100.0
+        return 100.0 if avg_gain > 0 else 50.0
 
     rs = avg_gain / avg_loss
     return round(100 - (100 / (1 + rs)), 2)
 
 
-def get_market_data(symbol="EUR/USD", interval="1min"):
+def get_market_data(symbol):
     if not API_KEY:
-        raise ValueError("API key is not configured on server")
+        raise ValueError("Twelve Data API key missing")
 
     response = requests.get(
         BASE_URL,
         params={
             "symbol": symbol,
-            "interval": interval,
+            "interval": "1min",
             "outputsize": 60,
             "apikey": API_KEY
         },
@@ -55,7 +70,9 @@ def get_market_data(symbol="EUR/USD", interval="1min"):
     data = response.json()
 
     if "values" not in data:
-        raise ValueError(data.get("message", "Market data unavailable"))
+        raise ValueError(
+            data.get("message", "Market data unavailable")
+        )
 
     candles = list(reversed(data["values"]))
     prices = [float(c["close"]) for c in candles]
@@ -63,11 +80,79 @@ def get_market_data(symbol="EUR/USD", interval="1min"):
     return candles, prices
 
 
+def analyze_market(symbol):
+    candles, prices = get_market_data(symbol)
+
+    if len(prices) < 30:
+        raise ValueError("Not enough candles")
+
+    rsi = calculate_rsi(prices)
+
+    if rsi is None:
+        raise ValueError("RSI unavailable")
+
+    current = prices[-1]
+    recent = prices[-20:]
+
+    support = min(recent)
+    resistance = max(recent)
+
+    buy_score = 0
+    sell_score = 0
+
+    if rsi < 30:
+        buy_score += 2
+    elif rsi > 70:
+        sell_score += 2
+
+    if current > prices[-2]:
+        buy_score += 1
+    elif current < prices[-2]:
+        sell_score += 1
+
+    if current > prices[-5]:
+        buy_score += 1
+    elif current < prices[-5]:
+        sell_score += 1
+
+    if buy_score >= 3 and buy_score > sell_score:
+        prediction = "BUY"
+    elif sell_score >= 3 and sell_score > buy_score:
+        prediction = "SELL"
+    else:
+        prediction = "WAIT"
+
+    confidence = (
+        round(max(buy_score, sell_score) / 4 * 100)
+        if prediction != "WAIT" else 0
+    )
+
+    return {
+        "market": symbol,
+        "timeframe": "1 minute",
+        "prediction": prediction,
+        "confidence_score": confidence,
+        "confidence_is_probability": False,
+        "price": current,
+        "rsi": rsi,
+        "support": support,
+        "resistance": resistance,
+        "buy_score": buy_score,
+        "sell_score": sell_score,
+        "candles_received": len(candles),
+        "last_candle_time": candles[-1].get("datetime"),
+        "data_source": "Twelve Data",
+        "data_verified": True,
+        "time_malaysia": malaysia_time()
+    }
+
+
 @app.route("/")
 def home():
     return jsonify({
         "app": "FUTURE SIGNAL AI V3",
         "status": "ONLINE",
+        "markets": MARKETS,
         "timezone": "Asia/Kuala_Lumpur"
     })
 
@@ -77,85 +162,58 @@ def health():
     return jsonify({
         "status": "ONLINE",
         "api_key_configured": bool(API_KEY),
-        "time_malaysia": datetime.now(
-            ZoneInfo("Asia/Kuala_Lumpur")
-        ).isoformat()
+        "time_malaysia": malaysia_time()
+    })
+
+
+@app.route("/signals")
+def all_signals():
+    results = []
+
+    for symbol in MARKETS:
+        try:
+            results.append(analyze_market(symbol))
+        except Exception as error:
+            results.append({
+                "market": symbol,
+                "prediction": "WAIT",
+                "data_verified": False,
+                "error": str(error),
+                "time_malaysia": malaysia_time()
+            })
+
+    successful = sum(
+        1 for item in results if item.get("data_verified")
+    )
+
+    return jsonify({
+        "app": "FUTURE SIGNAL AI V3",
+        "total_markets": len(MARKETS),
+        "successful_markets": successful,
+        "signals": results,
+        "time_malaysia": malaysia_time()
     })
 
 
 @app.route("/signal")
-def signal():
-    try:
-        candles, prices = get_market_data()
+def single_signal():
+    symbol = request.args.get("symbol", "EUR/USD").upper()
 
-        if len(prices) < 30:
-            raise ValueError("Not enough candles for analysis")
-
-        rsi = calculate_rsi(prices)
-
-        if rsi is None:
-            raise ValueError("RSI unavailable")
-
-        recent = prices[-20:]
-        support = min(recent)
-        resistance = max(recent)
-        current = prices[-1]
-
-        buy_score = 0
-        sell_score = 0
-
-        if rsi < 30:
-            buy_score += 2
-        elif rsi > 70:
-            sell_score += 2
-
-        if current > prices[-2]:
-            buy_score += 1
-        elif current < prices[-2]:
-            sell_score += 1
-
-        if current > prices[-5]:
-            buy_score += 1
-        elif current < prices[-5]:
-            sell_score += 1
-
-        if buy_score >= 3 and buy_score > sell_score:
-            prediction = "UP"
-        elif sell_score >= 3 and sell_score > buy_score:
-            prediction = "DOWN"
-        else:
-            prediction = "WAIT"
-
-        total = buy_score + sell_score
-        confidence = round(
-            max(buy_score, sell_score) / 4 * 100
-        ) if prediction != "WAIT" else 0
-
+    if symbol not in MARKETS:
         return jsonify({
-            "market": "EUR/USD",
-            "timeframe": "1 minute",
-            "prediction": prediction,
-            "confidence_score": confidence,
-            "confidence_is_probability": False,
-            "price": current,
-            "rsi": rsi,
-            "support": support,
-            "resistance": resistance,
-            "buy_score": buy_score,
-            "sell_score": sell_score,
-            "candles_received": len(candles),
-            "data_source": "Twelve Data",
-            "data_verified": True,
-            "time_malaysia": datetime.now(
-                ZoneInfo("Asia/Kuala_Lumpur")
-            ).isoformat()
-        })
+            "error": "Unsupported market",
+            "supported_markets": MARKETS
+        }), 400
 
+    try:
+        return jsonify(analyze_market(symbol))
     except Exception as error:
         return jsonify({
+            "market": symbol,
             "prediction": "WAIT",
             "data_verified": False,
-            "error": str(error)
+            "error": str(error),
+            "time_malaysia": malaysia_time()
         }), 503
 
 
