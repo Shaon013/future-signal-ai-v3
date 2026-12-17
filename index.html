@@ -3,220 +3,134 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#07121c">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FUTURE SIGNAL AI V3</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#07121c;color:#eaf3f7;font-family:Arial,sans-serif}
-header{padding:20px 16px;background:#0c1d29;border-bottom:1px solid #24505a}
-h1{font-size:22px;color:#ffd77b;margin:0}
-.sub{font-size:12px;color:#91a8b7;margin-top:7px}
-main{max-width:850px;margin:auto;padding:14px}
-.card{background:#10212c;border:1px solid #244451;border-radius:14px;padding:15px;margin-bottom:13px}
-.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-label{font-size:12px;color:#a9bec8}
-select,button{background:#172f3d;color:white;border:1px solid #355565;border-radius:9px;padding:12px;font-size:14px}
-select{min-width:130px}
-button{cursor:pointer}
-.primary{background:#ffd77b;color:#101820;border:0;font-weight:bold;width:100%;padding:16px}
-.pair{font-size:20px;font-weight:bold}
-.live{color:#45dfac;font-size:12px}
-#chart{width:100%;height:270px;display:block;background:#0b1725;border-radius:10px}
-.signal{font-size:30px;font-weight:bold;margin:8px 0}
-.muted{font-size:12px;color:#91a8b7}
-.green{color:#39dfa5}.red{color:#ff7777}.gold{color:#ffd77b}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#172d3a;padding:13px;border-radius:10px}
-.stat b{display:block;font-size:19px;margin-top:7px}
-footer{text-align:center;color:#718c9c;font-size:11px;padding:20px}
+body{margin:0;background:#07111f;color:#eaf2ff;font-family:Arial,sans-serif;padding:18px}
+.container{max-width:650px;margin:auto}
+header{text-align:center;padding:20px 5px}
+h1{color:#e8bd55;font-size:25px;margin:5px}
+.sub{color:#8fa6c4;font-size:13px}
+.card{background:#101e30;border:1px solid #263950;border-radius:14px;padding:18px;margin:14px 0}
+.label{color:#91a6c1;font-size:13px}
+.value{font-size:23px;font-weight:bold;margin-top:8px}
+.signal{text-align:center;padding:25px}
+.signal .value{font-size:38px;color:#e8bd55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{background:#0a1727;border-radius:10px;padding:14px}
+button{width:100%;border:0;border-radius:10px;padding:15px;background:#d9ad48;color:#101827;font-size:16px;font-weight:bold}
+.status{font-size:13px;color:#9eb1c9;text-align:center;margin-top:12px}
+.note{font-size:12px;color:#9eb1c9;line-height:1.6}
+.green{color:#37d99b!important}
+.red{color:#ff6878!important}
 </style>
 </head>
 <body>
+<div class="container">
 <header>
-  <h1>✦ FUTURE SIGNAL AI V3</h1>
-  <div class="sub">NEXT CANDLE PREDICTION DASHBOARD</div>
+<h1>🤖 FUTURE SIGNAL AI V3</h1>
+<div class="sub">REAL MARKET • LIVE DATA ENGINE</div>
 </header>
 
-<main>
-  <div class="card">
-    <div class="row">
-      <div>
-        <div class="muted">MARKET STATUS</div>
-        <div class="live">● DEMO MODE</div>
-      </div>
-      <div>
-        <label>MARKET TYPE</label><br>
-        <select id="market">
-          <option value="REAL">REAL MARKET</option>
-          <option value="OTC">OTC MARKET</option>
-        </select>
-      </div>
-    </div>
-    <br>
-    <div class="row">
-      <div>
-        <label>TRADING PAIR</label><br>
-        <select id="pair">
-          <option>EUR/USD</option>
-          <option>EUR/AUD</option>
-          <option>GBP/USD</option>
-          <option>USD/JPY</option>
-          <option>AUD/USD</option>
-          <option>EUR/JPY</option>
-        </select>
-      </div>
-      <div>
-        <label>TIMEFRAME</label><br>
-        <select id="tf">
-          <option>1 Minute</option>
-          <option>5 Minutes</option>
-          <option>15 Minutes</option>
-        </select>
-      </div>
-    </div>
-  </div>
+<div class="card">
+<div class="label">MARKET</div>
+<div class="value">EUR/USD</div>
+<div class="sub">Real Market • 1 Minute Timeframe</div>
+</div>
 
-  <div class="card">
-    <div class="row">
-      <div>
-        <div class="pair" id="pairName">EUR/USD</div>
-        <div class="live">● DEMO PRICE DATA</div>
-      </div>
-      <div class="gold" id="price">1.07450</div>
-    </div>
-    <br>
-    <canvas id="chart"></canvas>
-    <div class="muted" style="margin-top:9px">
-      Illustrative candles only — not live market data.
-    </div>
-  </div>
+<div class="card signal">
+<div class="label">NEXT CANDLE SIGNAL</div>
+<div class="value" id="signal">WAIT</div>
+<div class="sub" id="signalTime">Waiting for market data...</div>
+</div>
 
-  <div class="card">
-    <div class="muted">NEXT CANDLE PREDICTION</div>
-    <div class="signal gold" id="signal">WAIT</div>
-    <div class="muted" id="detail">No verified market data connected.</div>
-    <br>
-    <div class="stats">
-      <div class="stat">
-        <label>RSI</label>
-        <b id="rsi">--</b>
-      </div>
-      <div class="stat">
-        <label>FRACTAL</label>
-        <b id="fractal">--</b>
-      </div>
-      <div class="stat">
-        <label>AI CONFIDENCE</label>
-        <b>--</b>
-      </div>
-      <div class="stat">
-        <label>DATA SOURCE</label>
-        <b style="font-size:14px">NOT CONNECTED</b>
-      </div>
-    </div>
-  </div>
+<div class="grid">
+<div class="card">
+<div class="label">LIVE PRICE</div>
+<div class="value" id="price">--</div>
+</div>
+<div class="card">
+<div class="label">RSI</div>
+<div class="value" id="rsi">--</div>
+</div>
+<div class="card">
+<div class="label">SUPPORT</div>
+<div class="value" id="support">--</div>
+</div>
+<div class="card">
+<div class="label">RESISTANCE</div>
+<div class="value" id="resistance">--</div>
+</div>
+<div class="card">
+<div class="label">BUY SCORE</div>
+<div class="value green" id="buy">--</div>
+</div>
+<div class="card">
+<div class="label">SELL SCORE</div>
+<div class="value red" id="sell">--</div>
+</div>
+<div class="card">
+<div class="label">CONFIDENCE SCORE</div>
+<div class="value" id="confidence">--</div>
+</div>
+<div class="card">
+<div class="label">CANDLES RECEIVED</div>
+<div class="value" id="candles">--</div>
+</div>
+</div>
 
-  <button class="primary" onclick="scan()">SCAN DEMO CHART</button>
+<div class="card">
+<button onclick="loadSignal()">🔄 REFRESH SIGNAL</button>
+<div class="status" id="status">Connecting to AI server...</div>
+</div>
 
-  <div class="card" style="margin-top:14px">
-    <div class="gold">SIGNAL HISTORY</div>
-    <p class="muted" id="history">No verified signals yet.</p>
-  </div>
+<div class="card">
+<div class="label">DATA SOURCE</div>
+<div class="value" style="font-size:18px">Twelve Data</div>
+<p class="note">Server: <span id="server">Connecting...</span><br>
+Market time: Malaysia (GMT+8)<br>
+Confidence score is a technical score, not a probability.</p>
+</div>
 
-  <div class="card">
-    <div class="gold">SYSTEM INFORMATION</div>
-    <p class="muted">
-      Dashboard: ONLINE<br>
-      Prediction engine: NOT CONNECTED<br>
-      Real market API: NOT CONNECTED<br>
-      OTC data: NOT CONNECTED<br>
-      Automatic trading: DISABLED
-    </p>
-  </div>
-</main>
-
-<footer>FUTURE SIGNAL AI V3 · DEMO BUILD 1.0</footer>
+<p class="note">⚠️ Signals are experimental and may be wrong. No guaranteed profit. This dashboard does not place trades automatically. OTC data is not connected.</p>
+</div>
 
 <script>
-const canvas=document.getElementById("chart");
-const ctx=canvas.getContext("2d");
+const API="https://future-signal-ai-v3.onrender.com/signal";
 
-let candles=[];
-let history=[];
+async function loadSignal(){
+ const status=document.getElementById("status");
+ status.textContent="Loading live market data... Please wait.";
+ document.getElementById("server").textContent="Request sent";
 
-function generateDemo(){
-  candles=[];
-  let p=1.0745;
-  for(let i=0;i<35;i++){
-    let o=p;
-    let c=o+(Math.random()-.5)*.0008;
-    let h=Math.max(o,c)+Math.random()*.00025;
-    let l=Math.min(o,c)-Math.random()*.00025;
-    candles.push({o,c,h,l});
-    p=c;
-  }
-  document.getElementById("price").textContent=p.toFixed(5);
-  draw();
+ try{
+  const response=await fetch(API);
+  if(!response.ok) throw new Error("Server error: "+response.status);
+  const d=await response.json();
+
+  document.getElementById("signal").textContent=d.prediction||"WAIT";
+  document.getElementById("signal").className="value "+
+   (d.prediction==="BUY"?"green":d.prediction==="SELL"?"red":"");
+
+  document.getElementById("price").textContent=d.price??"--";
+  document.getElementById("rsi").textContent=d.rsi??"--";
+  document.getElementById("support").textContent=d.support??"--";
+  document.getElementById("resistance").textContent=d.resistance??"--";
+  document.getElementById("buy").textContent=d.buy_score??"--";
+  document.getElementById("sell").textContent=d.sell_score??"--";
+  document.getElementById("confidence").textContent=d.confidence_score??"--";
+  document.getElementById("candles").textContent=d.candles_received??"--";
+  document.getElementById("signalTime").textContent=d.time_malaysia||"Time unavailable";
+  document.getElementById("server").textContent="ONLINE";
+  status.textContent="✅ Data received successfully • "+new Date().toLocaleTimeString();
+ }catch(error){
+  status.textContent="⚠️ Connection failed. Wait and try again.";
+  document.getElementById("server").textContent="Connection error";
+ }
 }
 
-function draw(){
-  const w=canvas.clientWidth;
-  const h=270;
-  const dpr=window.devicePixelRatio||1;
-  canvas.width=w*dpr;
-  canvas.height=h*dpr;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,w,h);
-
-  let max=Math.max(...candles.map(x=>x.h));
-  let min=Math.min(...candles.map(x=>x.l));
-  let range=max-min||1;
-  const y=v=>h-15-((v-min)/range)*(h-30);
-
-  ctx.strokeStyle="#203644";
-  ctx.lineWidth=1;
-  for(let i=0;i<5;i++){
-    let yy=15+i*60;
-    ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke();
-  }
-
-  let step=w/candles.length;
-  candles.forEach((c,i)=>{
-    let x=i*step+step/2;
-    let color=c.c>=c.o?"#19c991":"#f06b76";
-    ctx.strokeStyle=color;
-    ctx.fillStyle=color;
-    ctx.beginPath();
-    ctx.moveTo(x,y(c.h));
-    ctx.lineTo(x,y(c.l));
-    ctx.stroke();
-    let top=y(Math.max(c.o,c.c));
-    let bottom=y(Math.min(c.o,c.c));
-    ctx.fillRect(x-step*.3,top,step*.6,Math.max(2,bottom-top));
-  });
-}
-
-function scan(){
-  document.getElementById("signal").textContent="WAIT";
-  document.getElementById("signal").className="signal gold";
-  document.getElementById("detail").textContent=
-    "Demo scan complete. No real prediction is available until verified data is connected.";
-  document.getElementById("rsi").textContent="--";
-  document.getElementById("fractal").textContent="--";
-  let item=document.getElementById("market").value+" · "+
-    document.getElementById("pair").value+" · "+
-    document.getElementById("tf").value+" · DEMO ONLY";
-  history.unshift(item);
-  document.getElementById("history").textContent=history.slice(0,5).join("\n");
-}
-
-document.getElementById("pair").onchange=function(){
- document.getElementById("pairName").textContent=this.value;
- generateDemo();
-};
-window.addEventListener("resize",draw);
-generateDemo();
+loadSignal();
 </script>
 </body>
 </html>
