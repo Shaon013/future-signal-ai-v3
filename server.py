@@ -1,5 +1,7 @@
 
 import os
+import time
+import threading
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -15,14 +17,18 @@ BASE_URL = "https://api.twelvedata.com/time_series"
 TIMEZONE = ZoneInfo("Asia/Kuala_Lumpur")
 
 MARKETS = [
-    "EUR/USD",
-    "GBP/USD",
-    "USD/JPY",
-    "AUD/USD",
-    "USD/CHF",
-    "USD/CAD",
-    "NZD/USD"
+    "EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD",
+    "USD/CHF", "USD/CAD", "NZD/USD"
 ]
+
+CACHE_SECONDS = 900
+cache_lock = threading.Lock()
+
+cache = {
+    "signals": [],
+    "last_refresh": 0,
+    "time_malaysia": None
+}
 
 
 def malaysia_time():
@@ -53,7 +59,7 @@ def calculate_rsi(prices, period=14):
 
 def get_market_data(symbol):
     if not API_KEY:
-        raise ValueError("Twelve Data API key missing")
+        raise ValueError("API key is not configured")
 
     response = requests.get(
         BASE_URL,
@@ -66,13 +72,18 @@ def get_market_data(symbol):
         timeout=20
     )
 
-    response.raise_for_status()
+    if response.status_code == 429:
+        raise ValueError("Twelve Data rate limit reached")
+
+    if response.status_code != 200:
+        raise ValueError(
+            f"Twelve Data HTTP error: {response.status_code}"
+        )
+
     data = response.json()
 
     if "values" not in data:
-        raise ValueError(
-            data.get("message", "Market data unavailable")
-        )
+        raise ValueError("Market data unavailable from Twelve Data")
 
     candles = list(reversed(data["values"]))
     prices = [float(c["close"]) for c in candles]
@@ -147,12 +158,70 @@ def analyze_market(symbol):
     }
 
 
+def refresh_cache():
+    old_results = {
+        item["market"]: item
+        for item in cache["signals"]
+    }
+
+    results = []
+
+    for symbol in MARKETS:
+        try:
+            results.append(analyze_market(symbol))
+        except Exception as error:
+            old = old_results.get(symbol)
+
+            if old and old.get("data_verified"):
+                item = dict(old)
+                item["cache_notice"] = str(error)
+                results.append(item)
+            else:
+                results.append({
+                    "market": symbol,
+                    "prediction": "WAIT",
+                    "data_verified": False,
+                    "error": str(error),
+                    "time_malaysia": malaysia_time()
+                })
+
+    cache["signals"] = results
+    cache["last_refresh"] = time.time()
+    cache["time_malaysia"] = malaysia_time()
+
+
+def get_signals():
+    with cache_lock:
+        age = time.time() - cache["last_refresh"]
+
+        if not cache["signals"] or age >= CACHE_SECONDS:
+            refresh_cache()
+
+        results = cache["signals"]
+        age = int(time.time() - cache["last_refresh"])
+
+    successful = sum(
+        1 for item in results if item.get("data_verified")
+    )
+
+    return {
+        "app": "FUTURE SIGNAL AI V3",
+        "total_markets": len(MARKETS),
+        "successful_markets": successful,
+        "signals": results,
+        "cache_age_seconds": age,
+        "cache_duration_seconds": CACHE_SECONDS,
+        "time_malaysia": malaysia_time()
+    }
+
+
 @app.route("/")
 def home():
     return jsonify({
         "app": "FUTURE SIGNAL AI V3",
         "status": "ONLINE",
         "markets": MARKETS,
+        "cache_minutes": 15,
         "timezone": "Asia/Kuala_Lumpur"
     })
 
@@ -162,37 +231,14 @@ def health():
     return jsonify({
         "status": "ONLINE",
         "api_key_configured": bool(API_KEY),
+        "cache_minutes": 15,
         "time_malaysia": malaysia_time()
     })
 
 
 @app.route("/signals")
 def all_signals():
-    results = []
-
-    for symbol in MARKETS:
-        try:
-            results.append(analyze_market(symbol))
-        except Exception as error:
-            results.append({
-                "market": symbol,
-                "prediction": "WAIT",
-                "data_verified": False,
-                "error": str(error),
-                "time_malaysia": malaysia_time()
-            })
-
-    successful = sum(
-        1 for item in results if item.get("data_verified")
-    )
-
-    return jsonify({
-        "app": "FUTURE SIGNAL AI V3",
-        "total_markets": len(MARKETS),
-        "successful_markets": successful,
-        "signals": results,
-        "time_malaysia": malaysia_time()
-    })
+    return jsonify(get_signals())
 
 
 @app.route("/signal")
@@ -205,16 +251,13 @@ def single_signal():
             "supported_markets": MARKETS
         }), 400
 
-    try:
-        return jsonify(analyze_market(symbol))
-    except Exception as error:
-        return jsonify({
-            "market": symbol,
-            "prediction": "WAIT",
-            "data_verified": False,
-            "error": str(error),
-            "time_malaysia": malaysia_time()
-        }), 503
+    data = get_signals()
+
+    for item in data["signals"]:
+        if item["market"] == symbol:
+            return jsonify(item)
+
+    return jsonify({"error": "Market unavailable"}), 503
 
 
 if __name__ == "__main__":
